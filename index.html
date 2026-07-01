@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>店铺计时管家 · 可点击原型 v0.1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.1.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --bg:#f2f0ea;--surface:#fff;--text:#1c1c1a;--muted:#6b6a66;--hint:#9a988f;
+  --border:rgba(0,0,0,.12);--border2:rgba(0,0,0,.06);--accent:#1d9e75;--accent-d:#0f6e56;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#dcdad3;color:var(--text);display:flex;justify-content:center;align-items:center;min-height:100%}
+#app{width:100%;max-width:420px;height:100vh;max-height:860px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+.screen{flex:1;display:none;flex-direction:column;overflow:hidden}
+.screen.active{display:flex}
+.topbar{background:var(--surface);padding:14px 16px 12px;border-bottom:.5px solid var(--border2);flex:none}
+.topbar h2{font-size:17px;font-weight:600}
+.topbar .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.body{flex:1;overflow-y:auto;padding:16px}
+.nav{flex:none;display:flex;justify-content:space-around;background:var(--surface);border-top:.5px solid var(--border);padding:8px 0 12px}
+.nav button{background:none;border:none;font-size:10px;color:var(--hint);display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 10px;font-family:inherit}
+.nav button i{font-size:21px}
+.nav button.on{color:var(--accent)}
+.inp{width:100%;border:1px solid var(--border);border-radius:10px;padding:12px 12px;font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);margin-bottom:12px}
+.btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:500;font-family:inherit;cursor:pointer}
+.btn:active{transform:scale(.99)}
+.btn.sec{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+.btn.danger{background:#e24b4a}
+.btn:disabled{opacity:.4}
+.card{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:11px;color:var(--muted);margin-bottom:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle;border:1px solid}
+/* seat grid */
+#seatArea{display:flex;flex-direction:column;gap:12px}
+.zone{position:relative;border:1.5px solid var(--border);border-radius:10px;padding:8px}
+.zone .zt{position:absolute;top:-8px;left:10px;background:var(--bg);font-size:10px;padding:0 5px;font-weight:500;color:var(--muted)}
+.zbig{border-color:var(--accent)} .zbig .zt{color:var(--accent-d)}
+.zsmall{border-color:#378add} .zsmall .zt{color:#185fa5}
+.zroom{border-color:#7f77dd} .zroom .zt{color:#3c3489}
+.zsolo{border-style:dashed}
+.grow{display:grid;gap:6px}
+.seat{aspect-ratio:1;border-radius:8px;border:1px solid var(--border2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px;user-select:none;cursor:pointer;background:#f1efe8;color:#5f5e5a;transition:transform .05s}
+.seat .lab{font-weight:600;font-size:11px}
+.seat .tm{font-size:9px;opacity:.9}
+.seat.free{background:#f4f2ec;color:#8a887f}
+.seat.solo{background:#f1efe8;border-color:#b4b2a9;color:#5f5e5a}
+.seat.small{background:#e6f1fb;border-color:#378add;color:#185fa5}
+.seat.big{background:#e1f5ee;border-color:#1d9e75;color:#0f6e56}
+.seat.room{background:#eeedfe;border-color:#7f77dd;color:#3c3489}
+.seat.active{background:#e1f5ee;border-color:var(--accent);color:var(--accent-d)}
+.seat.warn{background:#faeeda;border-color:#ba7517;color:#854f0b}
+.seat.over{background:#fcebeb;border-color:#e24b4a;color:#a32d2d;animation:pulse 1.4s infinite}
+.seat.rsv{background:#eeedfe;border-color:#7f77dd;color:#3c3489}
+.seat.spacer{background:transparent;border:none;cursor:default;box-shadow:none}
+.seat.occ-active{background:#1d9e75;border-color:#1d9e75;color:#fff}
+.seat.occ-warn{background:#e79b1c;border-color:#e79b1c;color:#fff}
+.seat.occ-over{background:#e24b4a;border-color:#e24b4a;color:#fff;animation:pulse 1.4s infinite}
+.seat.sel{outline:2.5px solid var(--accent);outline-offset:1px;background:#d3f0e5}
+.seat.selr{outline:2.5px solid #7f77dd;outline-offset:1px;background:#e2ddfb}
+.seat.picked{outline:2.5px solid var(--accent);outline-offset:1px;background:rgba(29,158,117,.15);color:var(--accent-d)}
+.seat.emptycell{background:transparent;border:1px dashed var(--border);color:#c4c2b8}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.72}}
+.combo-badge{position:absolute;top:-8px;right:10px;background:var(--bg);font-size:10px;padding:0 5px;font-weight:600}
+.zone.combo-active{border-color:var(--accent)}
+.zone.combo-over{border-color:#e24b4a}
+/* floating action bar */
+.fab{position:absolute;left:16px;right:16px;bottom:78px;background:var(--accent);color:#fff;border-radius:12px;padding:13px 16px;display:none;align-items:center;justify-content:space-between;box-shadow:0 6px 18px rgba(29,158,117,.4);cursor:pointer;z-index:20}
+.fab.show{display:flex}
+.fab .txt{font-size:14px;font-weight:500}
+/* sheet / modal */
+.mask{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:40}
+.mask.show{display:flex}
+.mask.center{align-items:center;justify-content:center;padding:20px}
+.sheet{background:var(--surface);width:100%;border-radius:18px 18px 0 0;padding:18px 18px 24px;animation:up .2s}
+.modal{background:var(--surface);width:100%;max-width:340px;border-radius:16px;padding:20px;animation:up .2s}
+@keyframes up{from{transform:translateY(20px);opacity:.6}to{transform:none;opacity:1}}
+.sheet h3,.modal h3{font-size:16px;font-weight:600;margin-bottom:4px}
+.sheet .sh-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.seg{display:flex;gap:8px;margin-bottom:16px}
+.seg button{flex:1;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:11px;font-size:14px;font-family:inherit;color:var(--muted);cursor:pointer}
+.seg button.on{background:#e1f5ee;border-color:var(--accent);color:var(--accent-d);font-weight:500}
+.lab-sm{font-size:12px;color:var(--muted);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:8px 14px;font-size:13px;color:var(--muted);cursor:pointer;font-family:inherit}
+.chip.on{background:#e1f5ee;border-color:var(--accent);color:var(--accent-d);font-weight:500}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.grid4 .chip{text-align:center;border-radius:10px;padding:11px}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:14px;border-bottom:.5px solid var(--border2)}
+.mrow .k{color:var(--muted)}.mrow .v{font-weight:500}
+.big-num{font-size:30px;font-weight:600;text-align:center;margin:10px 0 2px}
+.hint{font-size:12px;color:var(--hint)}
+/* login */
+.login{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 26px}
+.logo{text-align:center;margin-bottom:28px}
+.logo i{font-size:52px;color:var(--accent)}
+.logo .nm{font-size:20px;font-weight:600;margin-top:10px}
+.logo .tg{font-size:13px;color:var(--muted);margin-top:4px}
+/* shop list */
+.shop{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:12px;cursor:pointer}
+.shop.on{border-color:var(--accent);background:#f2fbf7}
+.shop .ic{width:42px;height:42px;border-radius:10px;background:#e1f5ee;color:var(--accent-d);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.shop .nm{font-size:15px;font-weight:500}
+.shop .tg{font-size:11px;color:var(--muted);margin-top:2px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--hint);font-weight:400;padding:8px 6px;border-bottom:.5px solid var(--border)}
+td{padding:10px 6px;border-bottom:.5px solid var(--border2);color:var(--muted)}
+.t-over{color:#a32d2d;font-weight:500}.t-ok{color:var(--accent-d)}
+.date-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.date-row::-webkit-scrollbar{display:none}
+.dchip{flex:none;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:12px;text-align:center;color:var(--muted);background:var(--surface);cursor:pointer;min-width:52px}
+.dchip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dchip .d{font-size:11px}.dchip .w{font-size:10px;opacity:.8}
+.tool{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.stepper button{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:14px;cursor:pointer}
+.empty-state{text-align:center;color:var(--hint);font-size:13px;padding:30px 10px}
+.toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(28,28,26,.92);color:#fff;font-size:13px;padding:9px 16px;border-radius:20px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="toast" id="toast"></div>
+
+  <!-- LOGIN -->
+  <section class="screen active" id="sc-login">
+    <div class="login">
+      <div class="logo"><i class="ti ti-clock-hour-4"></i><div class="nm">店铺计时管家</div><div class="tg">按时长计费的手工/桌游店铺</div></div>
+      <input class="inp" placeholder="手机号" value="138 0000 0000">
+      <input class="inp" type="password" placeholder="密码" value="123456">
+      <button class="btn" onclick="go('shop')">登录</button>
+      <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--hint)">还没账号？注册</div>
+    </div>
+  </section>
+
+  <!-- SHOP SELECT -->
+  <section class="screen" id="sc-shop">
+    <div class="topbar"><h2>选择店铺</h2><div class="sub">我的店铺 · 被授权店铺</div></div>
+    <div class="body">
+      <div id="shopList"></div>
+      <button class="btn sec" style="margin-top:4px" onclick="openCreateShop()"><i class="ti ti-plus"></i> 新建店铺</button>
+    </div>
+  </section>
+
+  <!-- MAIN: SEATS -->
+  <section class="screen" id="sc-seats">
+    <div class="topbar">
+      <h2 onclick="go('shop')" style="cursor:pointer"><span id="shopNameTxt">豆豆手工屋</span> <i class="ti ti-chevron-down" style="font-size:13px;color:var(--muted)"></i></h2>
+      <div class="sub" id="todayStr">今天 · 营业中</div>
+    </div>
+    <div class="body">
+      <div class="legend">
+        <span><span class="dot" style="background:#1d9e75;border-color:#1d9e75"></span>计时中</span>
+        <span><span class="dot" style="background:#e79b1c;border-color:#e79b1c"></span>将超时</span>
+        <span><span class="dot" style="background:#e24b4a;border-color:#e24b4a"></span>超时</span>
+      </div>
+      <p class="hint" style="margin:-6px 0 12px">空闲座位按类型着色：<span style="color:#5f5e5a">单人位</span> / <span style="color:#185fa5">小桌</span> / <span style="color:#0f6e56">大桌</span> / <span style="color:#3c3489">包间</span>；点空闲座位选中→开始计时</p>
+      <div id="seatArea"></div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="fab" id="fab" onclick="openTimerSheet()">
+      <span class="txt" id="fabTxt">已选 0 人</span>
+      <span style="font-weight:600"><i class="ti ti-player-play"></i> 开始计时</span>
+    </div>
+    <div class="nav" id="mainNav"></div>
+  </section>
+
+  <!-- RESERVE -->
+  <section class="screen" id="sc-reserve">
+    <div class="topbar"><h2>预约</h2><div class="sub">可预约未来两周内</div></div>
+    <div class="body">
+      <div class="date-row" id="dateRow"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:#eeedfe;border-color:#7f77dd"></span>已预约</span>
+        <span><span class="dot" style="background:#f4f2ec;border-color:#c4c2b8"></span>可约</span>
+        <span><span class="dot" style="background:#d3f0e5;border-color:#1d9e75"></span>已选</span>
+      </div>
+      <div id="reserveArea"></div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="fab" id="fabRsv" onclick="confirmReserve()">
+      <span class="txt" id="fabRsvTxt">已选 0 人</span>
+      <span style="font-weight:600"><i class="ti ti-calendar-check"></i> 确认预约</span>
+    </div>
+    <div class="nav" id="rsvNav"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="screen" id="sc-history">
+    <div class="topbar"><h2>经营记录</h2><div class="sub">按日期查看历史消费</div></div>
+    <div class="body">
+      <div class="tool"><span><i class="ti ti-calendar"></i> <span id="histDate">今天</span></span><span id="histSum" class="hint"></span></div>
+      <div class="card" style="padding:6px 12px"><table id="histTable"></table></div>
+    </div>
+    <div class="nav" id="histNav"></div>
+  </section>
+
+  <!-- ME / SETTINGS -->
+  <section class="screen" id="sc-me">
+    <div class="topbar"><h2>店铺设置</h2><div class="sub">豆豆手工屋 · 店长</div></div>
+    <div class="body">
+      <div class="card" onclick="openLayout()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center">
+        <span><i class="ti ti-layout-grid" style="color:var(--accent);margin-right:8px"></i>编辑店铺布局</span><i class="ti ti-chevron-right" style="color:var(--hint)"></i>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <span><i class="ti ti-users" style="color:var(--accent);margin-right:8px"></i>员工授权</span><span class="hint">2 人</span>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <span><i class="ti ti-info-circle" style="color:var(--accent);margin-right:8px"></i>店铺信息</span><span class="hint">拼豆</span>
+      </div>
+      <button class="btn sec" onclick="go('shop')" style="margin-top:8px">切换店铺</button>
+      <p class="hint" style="text-align:center;margin-top:20px">原型 v0.1 · 数据仅存于本次浏览</p>
+    </div>
+    <div class="nav" id="meNav"></div>
+  </section>
+
+  <!-- LAYOUT EDITOR -->
+  <section class="screen" id="sc-layout">
+    <div class="topbar" style="display:flex;align-items:center;gap:10px">
+      <i class="ti ti-arrow-left" style="font-size:20px;cursor:pointer" onclick="go('me')"></i>
+      <div style="flex:1"><h2 style="font-size:16px">编辑布局</h2><div class="sub">拖拽或点选空格 → 选类型</div></div>
+      <button class="btn" style="width:auto;padding:8px 18px;font-size:14px" onclick="finishLayout()">完成</button>
+    </div>
+    <div class="body">
+      <div class="tool">
+        <span><i class="ti ti-grid-dots"></i> 网格 <span id="gridSize"></span></span>
+        <span class="stepper">行 <button onclick="resizeGrid('r',-1)">−</button> <b id="rN"></b> <button onclick="resizeGrid('r',1)">+</button> &nbsp; 列 <button onclick="resizeGrid('c',-1)">−</button> <b id="cN"></b> <button onclick="resizeGrid('c',1)">+</button></span>
+      </div>
+      <div class="tool">
+        <span><i class="ti ti-zoom-in"></i> 缩放 · 放大后滚动查看</span>
+        <span class="stepper"><button onclick="zoomLay(-1)">−</button> <b id="zoomPct">100%</b> <button onclick="zoomLay(1)">+</button></span>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#f1efe8;border-color:#b4b2a9"></span>单人位</span>
+        <span><span class="dot" style="background:#e6f1fb;border-color:#378add"></span>小桌</span>
+        <span><span class="dot" style="background:#e1f5ee;border-color:#1d9e75"></span>大桌</span>
+        <span><span class="dot" style="background:#eeedfe;border-color:#7f77dd"></span>包间</span>
+      </div>
+      <p class="hint" style="margin-bottom:8px">按住拖动可框选多个空格；点已有单元可删除</p>
+      <div id="layoutScroll" style="overflow:auto;max-height:56vh;border:.5px solid var(--border2);border-radius:10px;padding:6px;-webkit-overflow-scrolling:touch">
+        <div id="layoutGrid" class="grow" style="width:max-content"></div>
+      </div>
+      <div style="height:90px"></div>
+    </div>
+    <div class="fab" id="fabLay" onclick="openTypeSheet()" style="bottom:20px">
+      <span class="txt" id="fabLayTxt">已框选 0 格</span>
+      <span style="font-weight:600">选择类型 <i class="ti ti-arrow-right"></i></span>
+    </div>
+  </section>
+
+  <!-- TIMER SETUP SHEET -->
+  <div class="mask" id="timerMask">
+    <div class="sheet">
+      <h3>设置计时</h3>
+      <div class="sh-sub" id="timerSub">已选 0 个单元</div>
+      <div class="lab-sm">消费方式</div>
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="down" onclick="setMode('down')">倒计时</button>
+        <button data-mode="up" onclick="setMode('up')">正计时</button>
+      </div>
+      <div id="durBlock">
+        <div class="lab-sm">消费时长</div>
+        <div class="chips" id="durChips"></div>
+        <input class="inp" id="customDur" style="display:none" type="number" step="0.1" min="0.1" max="24" placeholder="自定义小时（如 1.5，上限 24）">
+      </div>
+      <button class="btn" onclick="startTiming()"><i class="ti ti-player-play"></i> 开始计时</button>
+      <button class="btn sec" style="margin-top:8px" onclick="closeMask('timerMask')">取消</button>
+    </div>
+  </div>
+
+  <!-- END TIMER MODAL -->
+  <div class="mask center" id="endMask">
+    <div class="modal">
+      <h3 id="endTitle">结束计时</h3>
+      <div class="sh-sub" id="endSub"></div>
+      <div class="mrow"><span class="k">人数</span><span class="v" id="endPeople"></span></div>
+      <div class="mrow"><span class="k">状态</span><span class="v" id="endStatus"></span></div>
+      <div class="mrow" style="border:none"><span class="k">实际消费时长</span></div>
+      <div class="big-num" id="endDur"></div>
+      <div id="endOver" class="hint" style="text-align:center;color:#a32d2d;margin-bottom:6px"></div>
+      <button class="btn danger" onclick="confirmEnd()">确认结束</button>
+      <button class="btn sec" style="margin-top:8px" onclick="closeMask('endMask')">继续计时</button>
+    </div>
+  </div>
+
+  <!-- CREATE SHOP SHEET -->
+  <div class="mask" id="createMask">
+    <div class="sheet">
+      <h3>新建店铺</h3>
+      <div class="sh-sub">建成后进入空网格，自行搭建座位布局</div>
+      <div class="lab-sm">店铺名称</div>
+      <input class="inp" id="newShopName" placeholder="如 手作时光">
+      <div class="lab-sm">所属行业</div>
+      <div class="chips" id="industryChips">
+        <div class="chip on" data-ind="拼豆" onclick="pickIndustry('拼豆')">拼豆</div>
+        <div class="chip" data-ind="桌游" onclick="pickIndustry('桌游')">桌游</div>
+        <div class="chip" data-ind="陶艺" onclick="pickIndustry('陶艺')">陶艺</div>
+        <div class="chip" data-ind="其他" onclick="pickIndustry('其他')">其他</div>
+      </div>
+      <button class="btn" onclick="createShop()">创建并去搭布局</button>
+      <button class="btn sec" style="margin-top:8px" onclick="closeMask('createMask')">取消</button>
+    </div>
+  </div>
+
+  <!-- TYPE PICKER SHEET (layout) -->
+  <div class="mask" id="typeMask">
+    <div class="sheet">
+      <h3>添加座位</h3>
+      <div class="sh-sub" id="typeSub">已框选 0 格 · 一起添加为</div>
+      <div class="grid4" id="typeChips">
+        <div class="chip on" data-type="solo" onclick="setType('solo')">单人位</div>
+        <div class="chip" data-type="small" onclick="setType('small')">小桌 2-4</div>
+        <div class="chip" data-type="big" onclick="setType('big')">大桌 4+</div>
+        <div class="chip" data-type="room" onclick="setType('room')">包间</div>
+      </div>
+      <div id="zoneNameBlock" style="display:none">
+        <div class="lab-sm">区域名称</div>
+        <input class="inp" id="zoneName" placeholder="如 大桌A / 包间1">
+      </div>
+      <button class="btn" onclick="applyAddUnits()">确认添加</button>
+      <button class="btn sec" style="margin-top:8px" onclick="closeMask('typeMask')">取消</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- state ---------- */
+const TYPE = {solo:{cls:'solo',name:'单人位'},small:{cls:'small',name:'小桌'},big:{cls:'big',name:'大桌'},room:{cls:'room',name:'包间'}};
+let shops=[], state=null, currentShopIdx=0;
+let uid=1, zid=1, sid=1;
+const now = ()=>Date.now();
+function blankState(){ return {rows:10,cols:10,units:[],zones:[],sessions:[],reservations:[],history:[]}; }
+
+function seed(){
+  // ----- shop 0: 豆豆手工屋 (拼豆) -----
+  const s0={id:'shop1',name:'豆豆手工屋',industry:'拼豆',role:'店长',state:blankState()};
+  shops.push(s0); state=s0.state;
+  addZone('大桌','big',[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]]);
+  addZone('小桌B','small',[[0,3],[0,4]]);
+  addZone('小桌C','small',[[1,3],[1,4]]);
+  addZone('包间1','room',[[2,0],[2,1]]);
+  addSolo([[2,3],[2,4],[3,0],[3,1]]);
+  state.sessions.push({id:sid++,unitIds:unitsInZoneName('大桌').slice(0,3).map(u=>u.id),mode:'down',plannedMin:120,unlimited:false,start:now()-60*60*1000});
+  state.sessions.push({id:sid++,unitIds:unitsInZoneName('小桌B').map(u=>u.id),mode:'down',plannedMin:60,unlimited:false,start:now()-53*60*1000});
+  state.sessions.push({id:sid++,unitIds:unitsInZoneName('包间1').map(u=>u.id),mode:'down',plannedMin:60,unlimited:false,start:now()-72*60*1000});
+  state.history = [
+    {span:'13:00–15:25',people:2,dur:'2小时25分钟',ot:true},
+    {span:'14:10–16:10',people:3,dur:'2小时',ot:false},
+    {span:'15:30–17:00',people:4,dur:'1小时30分钟',ot:false},
+    {span:'16:00–…',people:2,dur:'不限时',ot:false},
+  ];
+  // ----- shop 1: 桌游星球 (桌游, 受邀员工) -----
+  const s1={id:'shop2',name:'桌游星球',industry:'桌游',role:'受邀员工',state:blankState()};
+  shops.push(s1); state=s1.state;
+  addZone('小桌1','small',[[0,0],[0,1],[1,0],[1,1]]);
+  addZone('小桌2','small',[[0,2],[0,3],[1,2],[1,3]]);
+  addZone('包间A','room',[[2,0],[2,1],[2,2]]);
+  addSolo([[3,0],[3,1]]);
+  state.sessions.push({id:sid++,unitIds:unitsInZoneName('小桌1').map(u=>u.id),mode:'up',start:now()-40*60*1000});
+  // default current shop
+  currentShopIdx=0; state=shops[0].state;
+}
+function addZone(name,type,cells){
+  const z={id:zid++,name,type}; state.zones.push(z);
+  cells.forEach((c,i)=>state.units.push({id:uid++,row:c[0],col:c[1],type,zoneId:z.id,label:name+'-'+(i+1)}));
+}
+function addSolo(cells){ cells.forEach((c,i)=>state.units.push({id:uid++,row:c[0],col:c[1],type:'solo',zoneId:null,label:'S'+(i+1)})); }
+function unitsInZoneName(n){ const z=state.zones.find(z=>z.name===n); return state.units.filter(u=>u.zoneId===z.id); }
+function unitById(id){ return state.units.find(u=>u.id===id); }
+function sessionOfUnit(id){ return state.sessions.find(s=>s.unitIds.includes(id)); }
+function reservationOfUnit(id,dateKey){ return state.reservations.find(r=>r.dateKey===dateKey && r.unitIds.includes(id)); }
+
+/* ---------- session status ---------- */
+function sessInfo(s){
+  const elapsed = Math.floor((now()-s.start)/1000); // sec
+  if(s.mode==='up') return {status:'active',label:fmtClock(elapsed),elapsed};
+  if(s.unlimited) return {status:'active',label:'不限时',elapsed};
+  const remain = s.plannedMin*60 - elapsed;
+  if(remain<=0) return {status:'over',label:'+'+fmtClock(-remain),elapsed,over:-remain};
+  if(remain<=600) return {status:'warn',label:fmtClock(remain),elapsed};
+  return {status:'active',label:fmtClock(remain),elapsed};
+}
+function fmtClock(sec){ sec=Math.max(0,sec); const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return (h>0? String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function fmtDur(mins){ mins=Math.max(0,Math.round(mins)); const h=Math.floor(mins/60),m=mins%60;
+  if(h===0) return m+'分钟'; if(m===0) return h+'小时'; return h+'小时'+m+'分钟'; }
+
+/* ---------- navigation ---------- */
+function go(name){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sc-'+name).classList.add('active');
+  if(name==='shop') renderShopList();
+  if(name==='seats'){ selected.clear(); renderSeats(); }
+  if(name==='reserve'){ rsvSel.clear(); renderReserve(); }
+  if(name==='history') renderHistory();
+  if(name==='layout') renderLayout();
+  window.scrollTo(0,0);
+}
+function renderShopList(){ const el=document.getElementById('shopList'); el.innerHTML='';
+  shops.forEach((sh,i)=>{ const div=document.createElement('div'); div.className='shop'+(i===currentShopIdx?' on':'');
+    div.innerHTML='<div class="ic"><i class="ti ti-building-store"></i></div>'+
+      '<div style="flex:1"><div class="nm">'+sh.name+'</div><div class="tg">'+sh.industry+' · '+sh.role+'</div></div>'+
+      (i===currentShopIdx?'<i class="ti ti-check" style="color:var(--accent)"></i>':'');
+    div.onclick=()=>enterShop(i); el.appendChild(div); });
+}
+function enterShop(idx){ currentShopIdx=idx; const sh=shops[idx]; state=sh.state;
+  document.getElementById('shopNameTxt').textContent = sh.name;
+  document.querySelector('#sc-me .sub').textContent = sh.name+' · '+sh.industry+' · '+sh.role;
+  const d=new Date(); document.getElementById('todayStr').textContent = (d.getMonth()+1)+'月'+d.getDate()+'日 · 营业中';
+  go('seats'); }
+function finishLayout(){ go('seats'); }
+let newIndustry='拼豆';
+function openCreateShop(){ newIndustry='拼豆'; document.getElementById('newShopName').value='';
+  document.querySelectorAll('#industryChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.ind==='拼豆'));
+  openMask('createMask'); }
+function pickIndustry(v){ newIndustry=v; document.querySelectorAll('#industryChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.ind===v)); }
+function createShop(){ const nm=(document.getElementById('newShopName').value||'').trim()||'我的新店';
+  const sh={id:'shop'+(shops.length+1),name:nm,industry:newIndustry,role:'店长',state:blankState()};
+  shops.push(sh); currentShopIdx=shops.length-1; state=sh.state;
+  closeMask('createMask');
+  document.getElementById('shopNameTxt').textContent = nm;
+  document.querySelector('#sc-me .sub').textContent = nm+' · '+newIndustry+' · 店长';
+  const d=new Date(); document.getElementById('todayStr').textContent = (d.getMonth()+1)+'月'+d.getDate()+'日 · 营业中';
+  go('layout'); toast('店铺已创建，开始添加座位');
+}
+const NAV=[['seats','座位','ti-layout-grid'],['reserve','预约','ti-calendar'],['history','记录','ti-chart-bar'],['me','我的','ti-settings']];
+function buildNav(id,cur){ const el=document.getElementById(id); el.innerHTML='';
+  NAV.forEach(n=>{const b=document.createElement('button'); if(n[0]===cur)b.className='on';
+    b.innerHTML='<i class="ti '+n[2]+'"></i>'+n[1]; b.onclick=()=>go(n[0]); el.appendChild(b);}); }
+
+/* ---------- seats (main) ---------- */
+let selected = new Set();
+function renderSeats(){
+  buildNav('mainNav','seats');
+  selected.clear(); updateFab();
+  const area=document.getElementById('seatArea'); area.innerHTML='';
+  // group by zone
+  const soloUnits = state.units.filter(u=>u.zoneId===null);
+  state.zones.forEach(z=>{
+    const us=state.units.filter(u=>u.zoneId===z.id); if(!us.length)return;
+    const sess=sessionOfUnit(us[0].id);
+    const wrap=document.createElement('div'); wrap.className='zone z'+z.type;
+    if(sess){const info=sessInfo(sess); wrap.classList.add(info.status==='over'?'combo-over':'combo-active');
+      wrap.innerHTML='<span class="zt">'+z.name+'</span><span class="combo-badge" style="color:'+(info.status==='over'?'#a32d2d':'var(--accent-d)')+'">'+info.label+'</span>';
+    } else { wrap.innerHTML='<span class="zt">'+z.name+'</span>'; }
+    const g=document.createElement('div'); g.className='grow'; g.style.gridTemplateColumns='repeat('+Math.min(us.length,4)+',1fr)';
+    us.forEach(u=>g.appendChild(seatEl(u)));
+    wrap.appendChild(g); area.appendChild(wrap);
+  });
+  if(soloUnits.length){
+    const wrap=document.createElement('div'); wrap.className='zone zsolo';
+    wrap.innerHTML='<span class="zt">单人位</span>';
+    const g=document.createElement('div'); g.className='grow'; g.style.gridTemplateColumns='repeat(4,1fr)';
+    soloUnits.forEach(u=>g.appendChild(seatEl(u))); wrap.appendChild(g); area.appendChild(wrap);
+  }
+}
+function shortLab(u){ return u.label.replace(/^.*-/,''); }
+function seatEl(u){
+  const d=document.createElement('div'); d.className='seat';
+  const sess=sessionOfUnit(u.id);
+  if(sess){ const info=sessInfo(sess); d.classList.add('occ-'+info.status);
+    d.innerHTML='<span class="lab">'+shortLab(u)+'</span><span class="tm">'+info.label+'</span>';
+    d.onclick=()=>promptEnd(sess);
+  } else {
+    d.classList.add(u.type); if(selected.has(u.id))d.classList.add('sel');
+    d.innerHTML='<span class="lab">'+shortLab(u)+'</span>';
+    d.onclick=()=>{ if(selected.has(u.id))selected.delete(u.id); else selected.add(u.id); renderSeats(); };
+  }
+  return d;
+}
+/* render units on their real grid positions (bounding box, no big empty margins) */
+function gridBBox(){ const rs=state.units.map(u=>u.row),cs=state.units.map(u=>u.col);
+  return {minR:Math.min(...rs),maxR:Math.max(...rs),minC:Math.min(...cs),maxC:Math.max(...cs)}; }
+function buildGridInto(area, cellFn){
+  if(!state.units.length){ area.innerHTML='<div class="empty-state">还没有座位<br>去「我的 → 编辑店铺布局」添加吧</div>'; return; }
+  const b=gridBBox(), cols=b.maxC-b.minC+1;
+  const g=document.createElement('div'); g.className='grow'; g.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  g.style.maxWidth=(cols*62)+'px';
+  for(let r=b.minR;r<=b.maxR;r++)for(let c=b.minC;c<=b.maxC;c++){
+    const u=state.units.find(u=>u.row===r&&u.col===c);
+    if(!u){ const sp=document.createElement('div'); sp.className='seat spacer'; g.appendChild(sp); continue; }
+    g.appendChild(cellFn(u));
+  }
+  area.appendChild(g);
+}
+// override clear on render: we clear at start of renderSeats, so keep selection separately
+function updateFab(){ const f=document.getElementById('fab'); const n=selected.size;
+  document.getElementById('fabTxt').textContent='已选 '+n+' 人'; f.classList.toggle('show',n>0); }
+
+/* grid-based render: follows the layout the user drew, keeps selection across ticks */
+renderSeats = function(){ buildNav('mainNav','seats');
+  const area=document.getElementById('seatArea'); area.innerHTML='';
+  buildGridInto(area, seatEl);
+  updateFab();
+};
+
+/* ---------- timer setup ---------- */
+let curMode='down', curDur=120, curCustom=false;
+const DURS=[['不限时',-1],['1时',60],['2时',120],['3时',180],['4时',240],['5时',300],['自定义',0]];
+function openTimerSheet(){ if(!selected.size)return;
+  document.getElementById('timerSub').textContent='已选 '+selected.size+' 个单元 · '+selected.size+' 位客人';
+  curMode='down'; curDur=120; curCustom=false;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='down'));
+  document.getElementById('durBlock').style.display='';
+  renderDurChips(); document.getElementById('customDur').style.display='none';
+  openMask('timerMask');
+}
+function renderDurChips(){ const el=document.getElementById('durChips'); el.innerHTML='';
+  DURS.forEach(d=>{ const c=document.createElement('div'); c.className='chip'+((!curCustom&&curDur===d[1])||(curCustom&&d[1]===0)?' on':'');
+    c.textContent=d[0]; c.onclick=()=>{ if(d[1]===0){curCustom=true;document.getElementById('customDur').style.display='';}
+      else{curCustom=false;curDur=d[1];document.getElementById('customDur').style.display='none';} renderDurChips(); };
+    el.appendChild(c); }); }
+function setMode(m){ curMode=m; document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  document.getElementById('durBlock').style.display = m==='down'?'':'none'; }
+function startTiming(){
+  const ids=[...selected]; let s={id:sid++,unitIds:ids,mode:curMode,start:now()};
+  if(curMode==='down'){ if(curCustom){ let v=parseFloat(document.getElementById('customDur').value);
+      if(!(v>0)){toast('请填写自定义时长');return;} if(v>24)v=24; s.plannedMin=Math.round(v*60); s.unlimited=false; }
+    else if(curDur===-1){ s.unlimited=true; } else { s.plannedMin=curDur; s.unlimited=false; } }
+  state.sessions.push(s); selected.clear(); closeMask('timerMask'); renderSeats(); toast('已开始计时');
+}
+
+/* ---------- end timer ---------- */
+let endTarget=null;
+function promptEnd(s){ endTarget=s; const info=sessInfo(s);
+  document.getElementById('endSub').textContent = zoneLabelOf(s)+' 这批客人';
+  document.getElementById('endPeople').textContent = s.unitIds.length+' 位';
+  const over = info.status==='over';
+  document.getElementById('endStatus').innerHTML = over?'<span style="color:#a32d2d">超时</span>':'<span style="color:var(--accent-d)">正常</span>';
+  const mins = info.elapsed/60;
+  document.getElementById('endDur').textContent = s.unlimited&&s.mode==='down' ? fmtDur(mins) : fmtDur(mins);
+  document.getElementById('endOver').textContent = over ? '超过 '+fmtDur(info.over/60) : '';
+  openMask('endMask');
+}
+function zoneLabelOf(s){ const u=unitById(s.unitIds[0]); if(u.zoneId){const z=state.zones.find(z=>z.id===u.zoneId);return z.name;} return '单人位'; }
+function confirmEnd(){ const s=endTarget; const info=sessInfo(s);
+  state.history = state.history||[];
+  const st=new Date(s.start); const span=String(st.getHours()).padStart(2,'0')+':'+String(st.getMinutes()).padStart(2,'0')+'–'+nowHM();
+  state.history.unshift({span,people:s.unitIds.length,dur:fmtDur(info.elapsed/60),ot:info.status==='over'});
+  state.sessions = state.sessions.filter(x=>x!==s); closeMask('endMask'); renderSeats(); toast('已结束 · 记录已保存');
+}
+function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+
+/* ---------- reserve ---------- */
+let rsvDateIdx=1, rsvSel=new Set();
+function renderReserve(){ buildNav('rsvNav','reserve');
+  const dr=document.getElementById('dateRow'); dr.innerHTML='';
+  const W=['日','一','二','三','四','五','六'];
+  for(let i=0;i<14;i++){ const d=new Date(); d.setDate(d.getDate()+i);
+    const c=document.createElement('div'); c.className='dchip'+(i===rsvDateIdx?' on':'');
+    c.innerHTML='<div class="d">'+(d.getMonth()+1)+'/'+d.getDate()+'</div><div class="w">周'+W[d.getDay()]+'</div>';
+    c.onclick=()=>{rsvDateIdx=i;rsvSel.clear();renderReserve();}; dr.appendChild(c); }
+  const dateKey=rsvKey(rsvDateIdx);
+  const area=document.getElementById('reserveArea'); area.innerHTML='';
+  buildGridInto(area, u=>rsvSeatEl(u,dateKey));
+  updateRsvFab();
+}
+function rsvKey(i){ const d=new Date(); d.setDate(d.getDate()+i); return d.toISOString().slice(0,10); }
+function rsvSeatEl(u,dateKey){ const d=document.createElement('div'); d.className='seat';
+  const r=reservationOfUnit(u.id,dateKey);
+  if(r){ d.classList.add('rsv'); d.innerHTML='<span class="lab">'+u.label.replace(/^.*-/,'')+'</span><span class="tm">已约</span>';
+    d.onclick=()=>{ if(confirm('取消该预约？')){ state.reservations=state.reservations.filter(x=>x!==r); renderReserve(); toast('已取消预约'); } };
+  } else { d.classList.add(u.type); if(rsvSel.has(u.id))d.classList.add('selr');
+    d.innerHTML='<span class="lab">'+u.label.replace(/^.*-/,'')+'</span>';
+    d.onclick=()=>{ rsvSel.has(u.id)?rsvSel.delete(u.id):rsvSel.add(u.id); renderReserve(); }; }
+  return d;
+}
+function updateRsvFab(){ const f=document.getElementById('fabRsv'); document.getElementById('fabRsvTxt').textContent='已选 '+rsvSel.size+' 人';
+  f.classList.toggle('show',rsvSel.size>0); }
+function confirmReserve(){ if(!rsvSel.size)return; state.reservations.push({id:'r'+Math.random(),dateKey:rsvKey(rsvDateIdx),unitIds:[...rsvSel]});
+  rsvSel.clear(); renderReserve(); toast('预约成功'); }
+
+/* ---------- history ---------- */
+function renderHistory(){ buildNav('histNav','history');
+  const rows=state.history||[]; const t=document.getElementById('histTable');
+  t.innerHTML='<tr><th>时段</th><th>人数</th><th>时长</th><th>状态</th></tr>'+
+    rows.map(r=>'<tr><td>'+r.span+'</td><td>'+r.people+'</td><td>'+r.dur+'</td><td class="'+(r.ot?'t-over':'t-ok')+'">'+(r.ot?'超时':'正常')+'</td></tr>').join('');
+  const ppl=rows.reduce((a,b)=>a+b.people,0);
+  document.getElementById('histSum').textContent = rows.length+' 批 · '+ppl+' 人次';
+  const d=new Date(); document.getElementById('histDate').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 今天';
+}
+
+/* ---------- layout editor ---------- */
+let laySel=new Set(), curType='solo';
+function openLayout(){ go('layout'); }
+function renderLayout(){ laySel.clear();
+  document.getElementById('gridSize').textContent=state.rows+' × '+state.cols;
+  document.getElementById('rN').textContent=state.rows; document.getElementById('cN').textContent=state.cols;
+  document.getElementById('zoomPct').textContent=Math.round(cellPx/34*100)+'%';
+  const g=document.getElementById('layoutGrid'); g.style.gridTemplateColumns='repeat('+state.cols+','+cellPx+'px)'; g.innerHTML='';
+  const fs=Math.max(8,Math.round(cellPx*0.3));
+  for(let r=0;r<state.rows;r++)for(let c=0;c<state.cols;c++){
+    const u=state.units.find(u=>u.row===r&&u.col===c);
+    const d=document.createElement('div'); d.dataset.r=r; d.dataset.c=c;
+    d.style.width=d.style.height=cellPx+'px'; d.style.aspectRatio='auto'; d.style.fontSize=fs+'px';
+    if(u){ d.className='seat '+u.type; d.innerHTML='<span class="lab" style="font-size:'+fs+'px">'+u.label.replace(/^.*-/,'')+'</span>';
+      d.onclick=()=>{ if(confirm('删除该单元 '+u.label+'？')){ delUnit(u); renderLayout(); } };
+    } else { d.className='seat emptycell'; d.innerHTML='<i class="ti ti-plus"></i>';
+      d.dataset.empty='1'; }
+    g.appendChild(d);
+  }
+  bindDrag(g); updateLayFab();
+}
+function delUnit(u){ state.units=state.units.filter(x=>x!==u);
+  if(u.zoneId && !state.units.some(x=>x.zoneId===u.zoneId)) state.zones=state.zones.filter(z=>z.id!==u.zoneId); }
+function bindDrag(g){
+  let dragging=false;
+  const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.dataset&&el.dataset.empty?el:null;};
+  const toggle=el=>{const k=el.dataset.r+','+el.dataset.c; if(laySel.has(k)){laySel.delete(k);el.classList.remove('picked');}else{laySel.add(k);el.classList.add('picked');} };
+  const add=el=>{const k=el.dataset.r+','+el.dataset.c; if(!laySel.has(k)){laySel.add(k);el.classList.add('picked');}};
+  g.onpointerdown=e=>{ const el=e.target.closest('[data-empty]'); if(!el)return; dragging=true; toggle(el); updateLayFab(); e.preventDefault(); };
+  g.onpointermove=e=>{ if(!dragging)return; const el=cellAt(e.clientX,e.clientY); if(el){add(el);updateLayFab();} };
+  window.addEventListener('pointerup',()=>dragging=false);
+}
+function updateLayFab(){ document.getElementById('fabLayTxt').textContent='已框选 '+laySel.size+' 格';
+  document.getElementById('fabLay').classList.toggle('show',laySel.size>0); }
+function openTypeSheet(){ if(!laySel.size)return; curType='solo';
+  document.getElementById('typeSub').textContent='已框选 '+laySel.size+' 格 · 一起添加为';
+  document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.type==='solo'));
+  document.getElementById('zoneNameBlock').style.display='none'; document.getElementById('zoneName').value='';
+  openMask('typeMask'); }
+function setType(t){ curType=t; document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.type===t));
+  const isZone=(t!=='solo'); document.getElementById('zoneNameBlock').style.display=isZone?'':'none';
+  if(isZone&&!document.getElementById('zoneName').value){ document.getElementById('zoneName').value = defaultZoneName(t); } }
+function defaultZoneName(t){ const base={small:'小桌',big:'大桌',room:'包间'}[t];
+  const n=state.zones.filter(z=>z.type===t).length+1; return base+(t==='room'?n:String.fromCharCode(64+n)); }
+function applyAddUnits(){ const cells=[...laySel].map(k=>k.split(',').map(Number));
+  if(curType==='solo'){ cells.forEach(c=>{ const n=state.units.filter(u=>u.zoneId===null).length+1; state.units.push({id:uid++,row:c[0],col:c[1],type:'solo',zoneId:null,label:'S'+n}); }); }
+  else { const name=document.getElementById('zoneName').value||defaultZoneName(curType); const z={id:zid++,name,type:curType}; state.zones.push(z);
+    cells.forEach((c,i)=>state.units.push({id:uid++,row:c[0],col:c[1],type:curType,zoneId:z.id,label:name+'-'+(i+1)})); }
+  laySel.clear(); closeMask('typeMask'); renderLayout(); toast('已添加 '+cells.length+' 个人位');
+}
+function resizeGrid(dim,delta){ if(dim==='r'){ const v=state.rows+delta; if(v<1||v>20)return;
+    if(delta<0 && state.units.some(u=>u.row>=v)){toast('该行有座位，先删除');return;} state.rows=v; }
+  else { const v=state.cols+delta; if(v<1||v>20)return; if(delta<0 && state.units.some(u=>u.col>=v)){toast('该列有座位，先删除');return;} state.cols=v; }
+  renderLayout();
+}
+let cellPx=34;
+function zoomLay(delta){ cellPx=Math.max(20,Math.min(80,cellPx+delta*8)); renderLayout(); }
+
+/* ---------- masks + toast ---------- */
+function openMask(id){document.getElementById(id).classList.add('show');}
+function closeMask(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+let toastT; function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600);}
+
+/* ---------- tick ---------- */
+setInterval(()=>{ if(document.getElementById('sc-seats').classList.contains('active')) renderSeats(); },1000);
+
+/* ---------- init ---------- */
+seed();
+</script>
+</body>
+</html>
